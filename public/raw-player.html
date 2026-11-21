@@ -29,7 +29,12 @@
 
 			const query = new URLSearchParams(window.location.search);
 			const player = document.getElementById("cinema-player");
-			const videoURL = query.get("video");
+			let videoURL = query.get("video");
+			if (!videoURL) {
+				videoURL = "https://cdn.madhammer.club/f/novideo.webm";
+				console.error("Raw player requires a video URL");
+				return;
+			}
 			const playbackURL = query.get("proxy") === "1"
 				? new URL("/media-proxy?url=" + encodeURIComponent(videoURL), document.baseURI).href
 				: videoURL;
@@ -446,11 +451,6 @@
 				selectEmbeddedSSA();
 				window.setTimeout(selectEmbeddedSSA, 250);
 				window.setTimeout(selectEmbeddedSSA, 1000);
-			}
-
-			if (!videoURL) {
-				console.error("Raw player requires a video URL");
-				return;
 			}
 
 			if (!metadataOnly) {
