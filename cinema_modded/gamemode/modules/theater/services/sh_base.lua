@@ -460,6 +460,56 @@ if CLIENT then
 		end
 	end
 
+	local url2 = url
+
+	-- Whitelist of known good hosts that allow CORS requests and do not need the proxy
+	-- Automatically matches subdomains as well
+	local PROXY_BYPASS_HOSTS = {
+		["madhammer.club"] = true,
+		["catbox.moe"] = true,
+	}
+
+	function SERVICE:ShouldProxyURL(videoURL)
+		if not isstring(videoURL) or videoURL == "" then return true end
+
+		local parsed = url2.parse(videoURL)
+		local host = (parsed and parsed.host) or videoURL:match("^%w+://[^/@]+@([^/:]+)") or videoURL:match("^%w+://([^/:]+)")
+		if not host then return true end
+
+		host = string.lower(host)
+
+		for key, val in pairs(PROXY_BYPASS_HOSTS) do
+			local bypassHost = type(key) == "string" and key or (type(val) == "string" and val or nil)
+			if bypassHost then
+				local pattern = string.lower(bypassHost):gsub("^%*%.", "")
+				if host == pattern or host:sub(-#pattern - 1) == "." .. pattern then
+					return false
+				end
+			end
+		end
+
+		return true
+	end
+
+	function SERVICE:BuildRawPlayerURL(data, metadata)
+		local videoURL = data:match("^[^#]+") or data
+		local playerURL = theater.GetCinemaURL("raw-player.html")
+
+		local query = {
+			"video=" .. url2.escape(videoURL),
+		}
+
+		if self:ShouldProxyURL(videoURL) then
+			table.insert(query, "proxy=1")
+		end
+
+		if metadata then
+			table.insert(query, "metadata=1")
+		end
+
+		return playerURL .. "?" .. table.concat(query, "&")
+	end
+
 end
 
 --[[

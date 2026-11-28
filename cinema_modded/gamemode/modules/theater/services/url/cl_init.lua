@@ -75,52 +75,6 @@ local HTML_IMAGE = [[
 </html>
 ]]
 
--- whitelist of known good hosts that allow CORS requests and do not need the proxy
--- automatically matches subdomains as well
-local PROXY_BYPASS_HOSTS = {
-	["madhammer.club"] = true,
-	["catbox.moe"] = true
-}
-
-local function ShouldProxyURL(videoURL)
-	local parsed = url2.parse(videoURL)
-	local host = (parsed and parsed.host) or videoURL:match("^%w+://([^/:]+)")
-	if not host then return true end
-
-	host = string.lower(host)
-
-	for key, val in pairs(PROXY_BYPASS_HOSTS) do
-		local bypassHost = type(key) == "string" and key or (type(val) == "string" and val or nil)
-		if bypassHost then
-			local pattern = string.lower(bypassHost):gsub("^%*%.", "")
-			if host == pattern or host:sub(-#pattern - 1) == "." .. pattern then
-				return false
-			end
-		end
-	end
-
-	return true
-end
-
-local function BuildRawPlayerURL(data, metadata)
-	local videoURL = data:match("^[^#]+") or data
-	local playerURL = theater.GetCinemaURL("raw-player.html")
-
-	local query = {
-		"video=" .. url2.escape(videoURL),
-	}
-
-	if ShouldProxyURL(videoURL) then
-		table.insert(query, "proxy=1")
-	end
-
-	if metadata then
-		table.insert(query, "metadata=1")
-	end
-
-	return playerURL .. "?" .. table.concat(query, "&")
-end
-
 local function createService(name, codecSupport, formats)
 	return {
 		Name = name,
@@ -158,7 +112,7 @@ local function createService(name, codecSupport, formats)
 			if IMAGE_FORMATS[fileext] then
 				panel:SetHTML(HTML_IMAGE:Replace("{@ImageURL}", Video:Data()))
 			else
-				panel:OpenURL(BuildRawPlayerURL(Video:Data()))
+				panel:OpenURL(self:BuildRawPlayerURL(Video:Data()))
 				panel.OnDocumentReady = function(pnl)
 					self:LoadExFunctions(pnl)
 				end
@@ -167,7 +121,7 @@ local function createService(name, codecSupport, formats)
 
 		GetMetadata = CLIENT and function(self, data, callback)
 			local panel = self:CreateWebCrawler(callback)
-			panel:OpenURL(BuildRawPlayerURL(data, true))
+			panel:OpenURL(self:BuildRawPlayerURL(data, true))
 		end or nil,
 
 		-- GetVideoInfo is attached in sv_init.lua.
