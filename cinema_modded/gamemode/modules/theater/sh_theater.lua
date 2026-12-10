@@ -843,7 +843,8 @@ if SERVER then
 	function THEATER:VoteQueuedVideoByIdentity(identity, id, positive)
 		id = tonumber(id)
 		if not isstring(identity) or not id then return false, "invalid_vote" end
-		if GetQueueMode() ~= QUEUE_VOTEUPDOWN then return false, "voting_disabled" end
+		if not IsVoteQueueMode() then return false, "voting_disabled" end
+		if not positive and not AllowsDownvote() then return false, "invalid_vote" end
 
 		for _, vid in pairs(self._Queue) do
 			if vid.id == id then
